@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
-  const { login, loading } = useAuth()
+  const { login, loading, startDemo } = useAuth()
   const canvasRef = useRef(null)
 
   useEffect(() => {
@@ -153,6 +153,20 @@ export default function Login() {
             </>
           )}
         </button>
+
+        {import.meta.env.DEV && (
+          <button
+            onClick={startDemo}
+            disabled={loading}
+            style={{
+              width: '100%', marginTop: 10, padding: '11px 16px',
+              background: 'transparent', border: '1px dashed rgba(99,102,241,.45)', borderRadius: 10,
+              color: '#8b8bc4', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            Try demo mode (local only)
+          </button>
+        )}
 
         <p style={{ marginTop: 16, textAlign: 'center', fontSize: 10, color: '#2e2e55', letterSpacing: '.06em', textTransform: 'uppercase' }}>
           Your data stays local · No server storage

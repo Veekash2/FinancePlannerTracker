@@ -6,6 +6,7 @@ const AuthContext = createContext(null)
 
 const SESSION_KEY = 'fp_token'
 const SILENT_FLAG = 'fp_silent_tried'
+const DEMO_FLAG   = 'fp_demo' // development only, see src/demo/demoMode.js
 
 function buildAuthUrl(extra = {}) {
   const params = new URLSearchParams({
@@ -55,7 +56,23 @@ export function AuthProvider({ children }) {
   const [token, setTokenState] = useState(null)
   const [loading, setLoading]  = useState(true)
 
+  const startDemo = useCallback(async () => {
+    if (!import.meta.env.DEV) return
+    const { startDemo: start } = await import('../demo/demoMode')
+    const demoUser = start()
+    localStorage.setItem(DEMO_FLAG, '1')
+    setUserEmail(demoUser.email)
+    setUser(demoUser)
+    setTokenState('demo')
+    setLoading(false)
+  }, [])
+
   useEffect(() => {
+    if (import.meta.env.DEV && localStorage.getItem(DEMO_FLAG)) {
+      startDemo()
+      return
+    }
+
     const hash   = window.location.hash
     const params = new URLSearchParams(hash.slice(1))
     const accessToken = params.get('access_token')
@@ -107,7 +124,7 @@ export function AuthProvider({ children }) {
 
     // 5. Nothing worked — show login
     setLoading(false)
-  }, [])
+  }, [startDemo])
 
   const login = useCallback(() => {
     sessionStorage.removeItem(SILENT_FLAG)
@@ -115,6 +132,12 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logout = useCallback(() => {
+    if (import.meta.env.DEV && localStorage.getItem(DEMO_FLAG)) {
+      // Reload so the real Supabase-backed api is restored
+      localStorage.removeItem(DEMO_FLAG)
+      window.location.reload()
+      return
+    }
     setTokenState(null)
     setUser(null)
     localStorage.removeItem('fp_user')
@@ -123,7 +146,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, isAuthed: !!token }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout, startDemo, isAuthed: !!token }}>
       {children}
     </AuthContext.Provider>
   )
