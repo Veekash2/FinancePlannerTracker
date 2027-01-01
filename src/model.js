@@ -29,11 +29,9 @@ export const emptyState = () => ({
 
 // ── Formatting and parsing ───────────────────────────────────────────────
 const number = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const signed = (n, prefix, f) => `${n < 0 ? '-' : ''}${prefix}${f.format(Math.abs(n))}`
 
 export const money = n => (n == null ? '' : signed(n, 'ZAR ', number))
-export const moneyShort = n => signed(n, 'R', Number.isInteger(n) ? whole : number)
 
 // Accepts "1 200,50", "1,200.50", "R1200", "-300". Returns null for blank, undefined if not a number.
 export function parseAmount(text) {
@@ -47,8 +45,8 @@ export function parseAmount(text) {
 
 const pad = n => String(n).padStart(2, '0')
 export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-export const longDate = iso => iso
-  ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+export const shortDate = iso => iso
+  ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
   : ''
 
 // ── Calculations ─────────────────────────────────────────────────────────
@@ -58,6 +56,12 @@ export function monthTotals(state, month) {
   const income = sum(state.income.filter(r => r.month === month))
   const expenses = sum(state.expenses.filter(r => r.month === month))
   return { income, expenses, net: Math.round((income - expenses) * 100) / 100 }
+}
+
+export function viewTotals(state, view) {
+  const all = monthsInView(view).map(m => monthTotals(state, m))
+  const add = key => Math.round(all.reduce((t, m) => t + m[key], 0) * 100) / 100
+  return { income: add('income'), expenses: add('expenses'), net: add('net') }
 }
 
 export const spentOnTag = (state, month, tag) =>

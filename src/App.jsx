@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Banknote, Download, MoreHorizontal, Upload } from 'lucide-react'
-import { MONTHS, parseBackup, removeRow, restoreRow, today } from './model'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Cloud, CloudOff, Download, MoreHorizontal, Upload } from 'lucide-react'
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react'
+import { ALL, MONTHS, parseBackup, quarterOf, removeRow, restoreRow, today, viewTotals } from './model'
+import { EASE } from './motion'
 import { useStore } from './useStore'
-import { Popover } from './components/ui'
+import { Amount, Popover } from './components/ui'
+import GithubDialog from './components/GithubDialog'
+import { useGithub } from './useGithub'
+import Scene from './components/Scene'
 import Months from './components/Months'
 import Ledger from './components/Ledger'
 import TaxTable from './components/TaxTable'
 import MonthPage from './components/MonthPage'
+
+const SAVE_LABEL = { idle: 'Checking GitHub', saving: 'Saving', saved: 'Saved to GitHub', error: 'Not saved yet' }
 
 // #/month/1 to #/month/12 open a month; anything else is the tracker
 function monthFromHash() {
@@ -17,17 +24,31 @@ function monthFromHash() {
 export default function App() {
   const store = useStore()
   const { state, setState, apply, saveError } = store
+  const github = useGithub(state, setState)
+  const [connecting, setConnecting] = useState(false)
+  const closeDialog = useCallback(() => setConnecting(false), [])
   const [month, setMonth] = useState(monthFromHash)
+  const [view, setView] = useState(() => quarterOf(new Date().getMonth()))
+  const trackerScroll = useRef(0)
   const [toast, setToast] = useState(null) // { text, undo }
   const [menu, setMenu] = useState(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   const fileInput = useRef(null)
 
   useEffect(() => {
-    const onHash = () => { setMonth(monthFromHash()); window.scrollTo(0, 0) }
+    const onHash = () => {
+      const next = monthFromHash()
+      setMonth(now => {
+        if (now === null && next !== null) trackerScroll.current = window.scrollY
+        return next
+      })
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  // Opening a month starts at its top; going back returns to where you were
+  useLayoutEffect(() => { window.scrollTo(0, month === null ? trackerScroll.current : 0) }, [month])
 
   useEffect(() => {
     document.title = month === null ? 'Personal Finance Tracker' : `${MONTHS[month]} | Personal Finance Tracker`
@@ -67,18 +88,35 @@ export default function App() {
     }
   }
 
+  const totals = viewTotals(state, view)
+
+  const label = github.config ? SAVE_LABEL[github.status.name] : 'Save to GitHub'
+  const SaveIcon = github.config && github.status.name !== 'error' ? Cloud : CloudOff
+  const saveStatus = (
+    <button className={`save-status ${github.status.name}`} title={github.status.error || undefined} onClick={() => setConnecting(true)}>
+      <SaveIcon size={16} aria-hidden /> <span role="status">{label}</span>
+    </button>
+  )
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+    <LayoutGroup>
       {saveError && <div className="banner" role="alert">Your browser would not save the last change. Export a backup before closing this page.</div>}
 
-      {month !== null ? <MonthPage key={month} month={month} store={store} onDelete={deleteRow} /> : (
-        <main className="page">
-          <div className="page-menu">
-            <button className="icon-btn" aria-label="Backup menu" onClick={e => setMenu(menu ? null : e.currentTarget)}><MoreHorizontal size={18} /></button>
-          </div>
-          <Banknote size={60} strokeWidth={1.4} aria-hidden />
-          <h1>Personal Finance Tracker</h1>
-          <Months state={state} />
+      {month !== null ? <MonthPage key={month} month={month} store={store} onDelete={deleteRow} saveStatus={saveStatus} /> : (
+        <main className="page" data-q={view}>
+          <header className="hero">
+            <Scene view={view} />
+            <div className="page-menu">{saveStatus}
+            <button className="icon-btn" aria-label="Backup menu" onClick={e => setMenu(menu ? null : e.currentTarget)}><MoreHorizontal size={18} /></button></div>
+            <h1>Personal Finance Tracker</h1>
+            <dl className="totals">
+              <div className="total-net"><dt>Net, {view === ALL ? 'all months' : view}</dt><dd><Amount value={totals.net} /></dd></div>
+              <div><dt>Income</dt><dd><Amount value={totals.income} /></dd></div>
+              <div><dt>Expenses</dt><dd><Amount value={totals.expenses} /></dd></div>
+            </dl>
+          </header>
+          <Months state={state} view={view} onView={setView} />
           <div className="columns">
             <Ledger kind="income" title="Income" store={store} onDelete={deleteRow} />
             <Ledger kind="expenses" title="Expenses" store={store} onDelete={deleteRow} />
@@ -94,12 +132,16 @@ export default function App() {
           <button className="option" onClick={() => { closeMenu(); fileInput.current.click() }}><Upload size={14} /> Import backup</button>
         </Popover>
       )}
+      {connecting && <GithubDialog github={github} onClose={closeDialog} />}
+      <AnimatePresence>
       {toast && (
-        <div className="toast" role="status">
+        <motion.div key="toast" className="toast" role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12, transition: { duration: 0.18 } }} transition={{ duration: 0.45, ease: EASE }}>
           {toast.text}
           {toast.undo && <button onClick={() => { toast.undo(); setToast(null) }}>Undo</button>}
-        </div>
+        </motion.div>
       )}
-    </>
+      </AnimatePresence>
+    </LayoutGroup>
+    </MotionConfig>
   )
 }

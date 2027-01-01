@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { ArrowDownCircle, ArrowUpCircle, CircleDot, Lightbulb, Trash2 } from 'lucide-react'
-import { MONTHS, addRow, money, monthTotals, newId, parseAmount, setBudget, spentOnTag, visibleRows } from '../model'
+import { ArrowLeft, Trash2 } from 'lucide-react'
+import { motion } from 'motion/react'
+import { EASE } from '../motion'
+import { MONTHS, addRow, money, monthTotals, newId, parseAmount, quarterOf, setBudget, spentOnTag, visibleRows } from '../model'
 import { LedgerTable } from './Ledger'
-import { MonthDot, Tag, TextCell } from './ui'
+import Scene from './Scene'
+import { Amount, Tag, TextCell } from './ui'
 
 const DEFAULT_VIEW = { search: '', tag: '', sort: { by: 'date', dir: 'asc' } }
 
-export default function MonthPage({ month, store, onDelete }) {
+export default function MonthPage({ month, store, onDelete, saveStatus }) {
   const { state, setState, apply } = store
   const [focusId, setFocusId] = useState(null)
   const totals = monthTotals(state, month)
@@ -20,18 +23,22 @@ export default function MonthPage({ month, store, onDelete }) {
   }
 
   return (
-    <main className="page month-page">
-      <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Personal Finance Tracker</a> / <span>{MONTHS[month]}</span></nav>
-      <MonthDot month={month} size={44} />
-      <h1>{MONTHS[month]}</h1>
-      <dl className="props">
-        <dt><CircleDot size={15} /> Monthly Net</dt><dd>{money(totals.net)}</dd>
-        <dt><ArrowDownCircle size={15} /> Total Monthly Expenses</dt><dd>{money(totals.expenses)}</dd>
-        <dt><ArrowUpCircle size={15} /> Total Monthly Income</dt><dd>{money(totals.income)}</dd>
-      </dl>
+    <main className="page month-page" data-q={quarterOf(month)}>
+      <header className="hero hero-month">
+        <Scene month={month} layoutId={`month-${month}`} />
+        <nav aria-label="Breadcrumb"><a className="back" href="#/"><ArrowLeft size={16} /> All months</a></nav>
+        <div className="page-menu">{saveStatus}</div>
+        <h1>{MONTHS[month]}</h1>
+        <dl className="totals">
+          <div className="total-net"><dt>Net</dt><dd><Amount value={totals.net} /></dd></div>
+          <div><dt>Income</dt><dd><Amount value={totals.income} /></dd></div>
+          <div><dt>Expenses</dt><dd><Amount value={totals.expenses} /></dd></div>
+        </dl>
+      </header>
 
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.15 }}>
       <h2>Budget</h2>
-      <div className="callout"><Lightbulb size={18} /> <span>Set a limit for each expense tag to keep an eye on your spending this month.</span></div>
+      <p className="muted lead">Set a limit for each expense tag to keep an eye on your spending this month.</p>
       {budgets.map(([name, limit]) => {
         const spent = spentOnTag(state, month, name)
         const left = (limit ?? 0) - spent
@@ -45,7 +52,7 @@ export default function MonthPage({ month, store, onDelete }) {
             </div>
             {limit !== null && (
               <>
-                <div className="bar"><div className={left < 0 ? 'over' : ''} style={{ width: `${Math.max(0, Math.min(100, limit ? (spent / limit) * 100 : spent > 0 ? 100 : 0))}%` }} /></div>
+                <div className="bar"><motion.span className={left < 0 ? 'over' : ''} initial={{ scaleX: 0 }} animate={{ scaleX: Math.max(0, Math.min(1, limit ? spent / limit : spent > 0 ? 1 : 0)) }} transition={{ duration: 0.8, ease: EASE }} /></div>
                 <small className={left < 0 ? 'danger' : 'muted'}>{money(spent)} spent, {left < 0 ? `${money(-left)} over` : `${money(left)} left`}</small>
               </>
             )}
@@ -70,6 +77,7 @@ export default function MonthPage({ month, store, onDelete }) {
       <h2>Notes</h2>
       <textarea className="notes" aria-label={`Notes for ${MONTHS[month]}`} placeholder="Write anything about this month..." value={state.notes[month] ?? ''}
         onChange={e => { const text = e.target.value; setState(s => ({ ...s, notes: { ...s.notes, [month]: text } })) }} />
+      </motion.div>
     </main>
   )
 }

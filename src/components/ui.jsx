@@ -1,26 +1,67 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarDays, Circle } from 'lucide-react'
-import { ALL, VIEWS, longDate, quarterOf } from '../model'
+import { Circle } from 'lucide-react'
+import { motion } from 'motion/react'
+import NumberFlow from '@number-flow/react'
+import { Liquid } from 'liquid-gooey'
+import { EASE } from '../motion'
+import { VIEWS, shortDate, quarterOf } from '../model'
+
+
+
+const AMOUNT = { style: 'currency', currency: 'ZAR', currencyDisplay: 'narrowSymbol' }
+
+// Digits roll to their new value when an amount changes
+export function Amount({ value }) {
+  const digits = Number.isInteger(value) ? 0 : 2
+  return <NumberFlow value={value} locales="en-US" format={{ ...AMOUNT, minimumFractionDigits: digits, maximumFractionDigits: digits }} />
+}
 
 export function MonthDot({ month, size = 13 }) {
   return <Circle className={`dot dot-${quarterOf(month)}`} size={size} strokeWidth={6} aria-hidden />
 }
 
-export function Tag({ name, tags }) {
-  return <span className={`tag tag-${tags.find(t => t.name === name)?.color ?? 'gray'}`}>{name}</span>
+// The built-in tags are stored as gray, as in Notion; here each gets a colour of its own
+const BUILT_IN = {
+  Salary: 'green', Bonus: 'yellow', Freelance: 'blue', Dividends: 'purple', Interest: 'orange', 'Side Hustle': 'pink',
+  'Rent/Mortgage': 'blue', Utilities: 'yellow', Groceries: 'green', 'Dining Out': 'orange', Healthcare: 'red',
+  Transportation: 'purple', Insurance: 'blue', Entertainment: 'pink',
 }
 
-const QUARTER_FILL = { Q1: '25%', Q2: '50%', Q3: '75%', Q4: '100%' }
+export function Tag({ name, tags }) {
+  const color = tags.find(t => t.name === name)?.color ?? 'gray'
+  return <span className={`tag tag-${color === 'gray' ? BUILT_IN[name] ?? 'gray' : color}`}>{name}</span>
+}
 
 export function ViewTabs({ view, onChange, label }) {
+  const list = useRef(null)
+  const [thumb, setThumb] = useState(null)
+
+  // Follows the selected tab, including when the font loads or the page resizes
+  useLayoutEffect(() => {
+    const measure = () => {
+      const tab = list.current.querySelector('[aria-selected=true]')
+      setThumb({ x: tab.offsetLeft, width: tab.offsetWidth })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    list.current.querySelectorAll('.tab').forEach(t => observer.observe(t))
+    return () => observer.disconnect()
+  }, [view])
+
   return (
-    <div className="tabs" role="tablist" aria-label={`${label} views`}>
+    <div className="tabs" role="tablist" aria-label={`${label} views`} data-q={view} ref={list}>
+      {thumb && (
+        <div className="tabs-goo" aria-hidden>
+          <Liquid fill="var(--q-ink)" blur={5}>
+            <Liquid.Item effect="move" move={{ springiness: 0.6, wobble: 0.25, stretch: 0.3, trail: 0.5 }}>
+              <span className="thumb" style={{ width: thumb.width, transform: `translateX(${thumb.x}px)` }} />
+            </Liquid.Item>
+          </Liquid>
+        </div>
+      )}
       {VIEWS.map(v => (
-        <button key={v} role="tab" aria-selected={v === view} className="tab" onClick={() => onChange(v)}>
-          {v === ALL ? <CalendarDays size={14} /> : <span className="quarter" style={{ '--fill': QUARTER_FILL[v] }} />}
-          {v}
-        </button>
+        <button key={v} role="tab" aria-selected={v === view} className="tab" onClick={() => onChange(v)}>{v}</button>
       ))}
     </div>
   )
@@ -58,7 +99,9 @@ export function Popover({ anchor, onClose, width = 240, children }) {
   }, [anchor, onClose])
 
   return createPortal(
-    <div ref={ref} className="popover" style={{ ...pos, width }}>{children}</div>, document.body)
+    <div ref={ref} className="popover" style={{ ...pos, width }}>
+      <motion.div className="popover-body" initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: EASE }}>{children}</motion.div>
+    </div>, document.body)
 }
 
 // Shows a formatted value; becomes a plain text field while focused.
@@ -99,7 +142,7 @@ export function TextCell({ value, onCommit, label, format = v => v ?? '', edit =
 export function DateCell({ value, onCommit, label }) {
   return (
     <label className="date-cell">
-      <span>{longDate(value)}</span>
+      <span>{shortDate(value)}</span>
       <input type="date" aria-label={label} value={value ?? ''}
         onClick={e => { try { e.currentTarget.showPicker() } catch { /* typing still works */ } }}
         onChange={e => onCommit(e.target.value || null)} />

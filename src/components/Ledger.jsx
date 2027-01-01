@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
 import { ArrowDownCircle, ArrowUpCircle, ArrowUpDown, Banknote, CalendarDays, ChevronDown, ListFilter, MinusCircle, MoreHorizontal, Plus, PlusCircle, Search, Tag as TagIcon, Trash2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { EASE } from '../motion'
 import { MONTHS, addRow, money, monthsInView, newId, parseAmount, quarterOf, updateRow, visibleRows } from '../model'
 import { DateCell, MonthDot, Popover, TextCell, ViewTabs } from './ui'
 import TagCell from './TagCell'
@@ -26,11 +28,13 @@ export function LedgerTable({ kind, rows, month, store, onDelete, onAdd, focusId
           </tr>
         </thead>
         <tbody>
+          <AnimatePresence initial={false}>
           {rows.map(r => {
             const set = patch => apply(updateRow, kind, r.id, patch)
             const name = r.source || 'untitled'
             return (
-              <tr key={r.id}>
+              <motion.tr key={r.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.16 } }} transition={{ duration: 0.45, ease: EASE }}>
                 <td><TextCell className="strong" label={`Source, ${name}`} value={r.source} autoFocus={r.id === focusId} onCommit={source => set({ source: source.trim() })} /></td>
                 <td><TextCell className="num" label={`Amount, ${name}`} value={r.amount} format={money} parse={parseAmount} onCommit={amount => set({ amount })} /></td>
                 <td><TagCell kind={kind} label={`Tag, ${name}: ${r.tag ?? 'none'}`} value={r.tag} store={store} onCommit={tag => set({ tag })} /></td>
@@ -38,9 +42,10 @@ export function LedgerTable({ kind, rows, month, store, onDelete, onAdd, focusId
                 <td className="actions">
                   <button className="icon-btn" aria-label={`More actions, ${name}`} onClick={e => setMenu({ anchor: e.currentTarget, row: r })}><MoreHorizontal size={15} /></button>
                 </td>
-              </tr>
+              </motion.tr>
             )
           })}
+          </AnimatePresence>
         </tbody>
       </table>
       <button className="new-row" onClick={() => onAdd(month)}><Plus size={14} /> New entry</button>
@@ -86,8 +91,8 @@ export default function Ledger({ kind, title, store, onDelete }) {
   }
 
   return (
-    <section>
-      <h2><Icon size={18} /> {title}</h2>
+    <section data-q={view}>
+      <h2 className={`ledger-title ${kind}`}><Icon size={22} /> {title}</h2>
       <div className="toolbar">
         <ViewTabs view={view} onChange={setView} label={title} />
         <div className="tools">
@@ -126,18 +131,24 @@ export default function Ledger({ kind, title, store, onDelete }) {
         </Popover>
       )}
 
-      {months.map(m => {
+      {months.map((m, i) => {
         const rows = visibleRows(state[kind], { month: m, search, tag, sort })
         return (
-          <div className="group" key={m}>
+          <motion.div className="group" key={m} data-q={quarterOf(m)} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE, delay: Math.min(i * 0.07, 0.24) }}>
             <div className="group-head">
               <button className="icon-btn" aria-expanded={!collapsed[m]} aria-label={`${title} ${MONTHS[m]}`} onClick={() => setCollapsed({ ...collapsed, [m]: !collapsed[m] })}>
                 <ChevronDown size={15} className={collapsed[m] ? 'turned' : ''} />
               </button>
               <MonthDot month={m} /> <a href={`#/month/${m + 1}`}>{MONTHS[m]}</a> <span className="muted">{rows.length}</span>
             </div>
-            {!collapsed[m] && <LedgerTable kind={kind} rows={rows} month={m} store={store} onDelete={onDelete} onAdd={add} focusId={focusId} />}
-          </div>
+            <AnimatePresence initial={false}>
+              {!collapsed[m] && (
+                <motion.div className="fold" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }}>
+                  <LedgerTable kind={kind} rows={rows} month={m} store={store} onDelete={onDelete} onAdd={add} focusId={focusId} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
         )
       })}
     </section>

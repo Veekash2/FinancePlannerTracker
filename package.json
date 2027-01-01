@@ -11,7 +11,12 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@number-flow/react": "^0.6.2",
+    "border-beam": "^1.4.1",
+    "liquid-gooey": "^0.2.2",
     "lucide-react": "^1.28.0",
+    "motion": "^15.1.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

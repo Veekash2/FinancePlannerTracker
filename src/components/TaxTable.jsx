@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { CalendarDays, Landmark, Paperclip, Plus, Sigma, Trash2, Type } from 'lucide-react'
-import { MONTHS, estimatedTax, longDate, money, newId } from '../model'
+import { MONTHS, estimatedTax, shortDate, money, newId } from '../model'
 import { Popover, TextCell } from './ui'
 
 export default function TaxTable({ store }) {
@@ -15,11 +15,11 @@ export default function TaxTable({ store }) {
 
   return (
     <section>
-      <p className="muted">↓ Income tagged <code>Freelance</code> or <code>Side Hustle</code> is added here automatically so you can keep track of your tax obligations!</p>
       <div className="toolbar">
-        <h3>Tax database</h3>
+        <h2>Tax</h2>
         <div className="tools"><button className="btn-new" aria-label="New tax entry" onClick={e => setAnchor(anchor ? null : e.currentTarget)}>New</button></div>
       </div>
+      <p className="muted tax-note">Income tagged <code>Freelance</code> or <code>Side Hustle</code> is added here automatically so you can set the money aside.</p>
       <div className="table-scroll">
         <table className="tax">
           <thead>
@@ -39,7 +39,7 @@ export default function TaxTable({ store }) {
                 <td className="pad">{r.income?.source || 'Untitled'}</td>
                 <td className="pad num">{money(r.income?.amount)}</td>
                 <td className="pad num">{money(estimatedTax(r.income?.amount))}</td>
-                <td className="pad">{longDate(r.income?.date)}</td>
+                <td className="pad">{shortDate(r.income?.date)}</td>
                 <td className="actions"><button className="icon-btn" aria-label={`Remove tax entry for ${r.income?.source || 'untitled'}`} onClick={() => setTax(tax => tax.filter(t => t.id !== r.id))}><Trash2 size={14} /></button></td>
               </tr>
             ))}

@@ -11,8 +11,6 @@ test('parses amounts the way people type them', () => {
 test('formats money', () => {
   assert.equal(m.money(-300), '-ZAR 300.00')
   assert.equal(m.money(null), '')
-  assert.equal(m.moneyShort(3689), 'R3,689')
-  assert.equal(m.moneyShort(1200.5), 'R1,200.50')
 })
 
 test('totals follow the chosen month, not the date, and avoid float drift', () => {
@@ -59,4 +57,14 @@ test('backups round-trip and bad files are refused', () => {
   const s = m.addRow(m.emptyState(), 'income', 3)
   assert.deepEqual(m.parseBackup(JSON.stringify(s)), s)
   for (const bad of ['nope', 'null', '{}', JSON.stringify({ ...s, income: [{ id: 'x' }] })]) assert.throws(() => m.parseBackup(bad))
+})
+
+test('a view adds up its months, and All Months adds up the year', () => {
+  let s = m.emptyState()
+  for (const [kind, month, amount] of [['income', 0, 100.1], ['income', 2, 50.2], ['expenses', 1, 30.3], ['income', 11, 10]]) {
+    s = m.addRow(s, kind, month, `${kind}${month}`)
+    s = m.updateRow(s, kind, `${kind}${month}`, { amount })
+  }
+  assert.deepEqual(m.viewTotals(s, 'Q1'), { income: 150.3, expenses: 30.3, net: 120 })
+  assert.deepEqual(m.viewTotals(s, 'All Months'), { income: 160.3, expenses: 30.3, net: 130 })
 })
