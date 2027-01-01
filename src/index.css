@@ -55,10 +55,10 @@ code { background: var(--hover); border-radius: 6px; padding: 2px 7px; font: inh
 .lead, .tax-note { margin: 6px 0 14px; max-width: 65ch; }
 
 /* The opening: sky, sun and slow water in the colours of the chosen quarter */
-.hero { position: relative; display: flex; flex-direction: column; min-height: 390px; padding: 30px 36px; margin-bottom: 44px; }
+.hero { position: relative; display: flex; flex-direction: column; min-height: 390px; padding: 30px 36px 168px; margin-bottom: 44px; }
 .scene { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(color-mix(in oklab, var(--q) var(--sky), var(--bg)), color-mix(in oklab, var(--q2) 34%, var(--bg))); }
 .sun { position: absolute; width: clamp(64px, 9vw, 116px); aspect-ratio: 1; border-radius: 50%; background: #ffd36b; }
-.wave { position: absolute; left: 0; bottom: -2px; width: 200%; height: 40%; animation: drift 38s linear infinite; }
+.wave { position: absolute; left: 0; bottom: -2px; width: 200%; height: 156px; animation: drift 38s linear infinite; }
 .wave-1 { fill: color-mix(in oklab, var(--q2) 78%, var(--bg)); }
 .wave-2 { fill: color-mix(in oklab, var(--q) 48%, var(--q2)); animation-duration: 27s; animation-direction: reverse; }
 .wave-3 { fill: var(--q); animation-duration: 20s; }
@@ -73,7 +73,9 @@ code { background: var(--hover); border-radius: 6px; padding: 2px 7px; font: inh
 .totals dt { font-size: 15px; }
 .totals dd { font-size: 22px; font-weight: 600; line-height: 1.2; }
 .total-net { flex-basis: 100%; }
-.total-net dd { font-size: clamp(46px, 7vw, 80px); font-weight: 650; line-height: 1.05; letter-spacing: -.02em; }
+.total-net { container-type: inline-size; }
+.total-net dd { font-weight: 650; line-height: 1.05; letter-spacing: -.02em; }
+.big-amount { font-size: min(clamp(46px, 7vw, 80px), calc(160cqi / var(--chars))); }
 .hero-month { min-height: 450px; }
 .hero-month h1 { font-size: 30px; font-weight: 650; margin-top: 10px; }
 .back { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; font-weight: 600; }
@@ -140,7 +142,7 @@ code { background: var(--hover); border-radius: 6px; padding: 2px 7px; font: inh
 
 .table-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.ledger { min-width: 580px; } .tax { min-width: 800px; }
+.ledger { min-width: 580px; } .tax { min-width: 680px; }
 .ledger th:nth-child(1) { width: 25%; } .ledger th:nth-child(2) { width: 24%; } .ledger th:nth-child(3) { width: 24%; }
 th { padding: 7px 10px; color: var(--muted); font-size: 14px; font-weight: 500; text-align: left; white-space: nowrap; }
 th.num { text-align: right; }
@@ -212,17 +214,63 @@ tr:hover .actions .icon-btn, .actions .icon-btn:focus-visible { opacity: 1; }
 .banner { position: sticky; top: 0; z-index: 30; background: #a82e28; color: #fff; padding: 10px 20px; text-align: center; }
 
 @media (max-width: 1240px) { .columns { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+/* Fingers need bigger targets than a mouse */
+@media (pointer: coarse), (max-width: 600px) {
+  .icon-btn { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .tab, .thumb { height: 40px; }
+  .btn-new, .btn-quiet, .select, .save-status { height: 44px; }
+  .new-row, .option { min-height: 44px; }
+  .back { min-height: 44px; }
+  .toast button { padding: 10px; margin: -10px; }
+}
+/* Below 16px, iPhones zoom the page in when a field is tapped */
+@media (pointer: coarse), (max-width: 600px) { input, textarea, select, .goal-fields input, .goal-add input { font-size: 16px; } }
+
 @media (max-width: 600px) {
-  .page { padding: 10px 14px 120px; }
-  .hero { padding: 22px 20px; margin-bottom: 32px; }
-  .hero { min-height: 385px; }
+  .page { padding: calc(10px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom)); }
+  section { margin-bottom: 44px; }
+  .hero { min-height: 385px; padding: 22px 20px 150px; margin-bottom: 32px; }
   .hero:not(.hero-month) h1 { margin-top: 38px; }
-  .hero-month { min-height: 410px; }
-  .hero .page-menu { top: 14px; right: 12px; }
+  .hero-month { min-height: 420px; }
+  .hero .page-menu { top: 12px; right: 10px; }
   .sun { display: none; }
   .gallery { grid-template-columns: 1fr; }
-  .tab { padding: 0 11px; }
+  .tabs { width: 100%; }
+  .tab { flex: 1 0 auto; padding: 0 8px; }
+  .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .popover .options { max-height: min(290px, 42dvh); }
+
+  /* Each row stacks into two lines, so nothing needs sideways swiping */
+  .table-scroll { overflow: visible; }
+  .ledger, .tax { display: block; min-width: 0; }
+  table thead { display: none; }
+  table tbody, table tfoot { display: block; }
+  table tr { display: grid; border-top: 1px solid var(--line); padding: 4px 0; }
+  table td { display: block; border: 0; height: auto; min-width: 0; }
+  .ledger tr { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 44px; align-items: center; }
+  .ledger td:nth-child(2) .cell-input { width: 150px; padding-left: 4px; }
+  .wave { height: 140px; }
+  .month-page .budget-input { width: 145px; }
+  .ledger td:nth-child(3) { grid-area: 2 / 1; }
+  .ledger td:nth-child(4) { grid-area: 2 / 2; }
+  .ledger .actions { grid-area: 1 / 3 / span 2; }
+  .ledger .date-cell { min-width: 150px; text-align: right; color: var(--muted); }
+  .tag-cell:not(:has(.tag))::after { content: 'Add a tag'; color: var(--muted); }
+
+  .tax tr { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 44px; align-items: center; row-gap: 2px; }
+  .tax tbody td:nth-child(1) { grid-area: 2 / 1; }
+  .tax tbody td:nth-child(1) .cell-input { height: 36px; font-weight: 400; color: var(--muted); }
+  .tax tbody td:nth-child(2) { grid-area: 1 / 1; font-weight: 600; }
+  .tax tbody td:nth-child(3) { grid-area: 2 / 2; color: var(--muted); }
+  .tax tbody td:nth-child(3)::before { content: 'of '; }
+  .tax tbody td:nth-child(4) { grid-area: 1 / 2; }
+  .tax tbody td:nth-child(4)::before { content: 'Tax '; color: var(--muted); }
+  .tax tbody td:nth-child(5) { display: none; }
+  .tax .actions { grid-area: 1 / 3 / span 2; }
+  .tax tfoot td:nth-child(1) { text-align: left; }
+  .tax tfoot td:nth-child(3) { display: none; }
 }
+@media (max-width: 350px) { .goal-fields { grid-template-columns: 1fr; } .tab { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
 }
