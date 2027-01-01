@@ -7,19 +7,18 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.112.3",
-    "axios": "^1.19.0",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.8",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@number-flow/react": "^0.6.2",
+    "border-beam": "^1.4.1",
+    "liquid-gooey": "^0.2.2",
     "lucide-react": "^1.28.0",
+    "motion": "^15.1.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
-    "uuid": "^14.0.1",
-    "xlsx": "^0.18.5"
+    "react-dom": "^19.2.8"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",
