@@ -68,3 +68,20 @@ test('a view adds up its months, and All Months adds up the year', () => {
   assert.deepEqual(m.viewTotals(s, 'Q1'), { income: 150.3, expenses: 30.3, net: 120 })
   assert.deepEqual(m.viewTotals(s, 'All Months'), { income: 160.3, expenses: 30.3, net: 130 })
 })
+
+test('savings goals add up, cap at 100%, and can be restored', () => {
+  let s = m.addGoal(m.emptyState(), 'g')
+  assert.deepEqual(m.goalProgress(s.goals[0]), { share: 0, left: null })
+  s = m.updateRow(s, 'goals', 'g', { name: 'Car', target: 1000 })
+  s = m.addToGoal(m.addToGoal(s, 'g', 250.1), 'g', 0.2)
+  assert.deepEqual(m.goalProgress(s.goals[0]), { share: 0.2503, left: 749.7 })
+  assert.equal(m.goalProgress({ target: 100, saved: 150 }).share, 1)
+  assert.deepEqual(m.restoreRow(m.removeRow(s, 'goals', 'g'), s, 'goals', 'g'), s)
+})
+
+test('backups made before goals existed still load', () => {
+  const old = m.emptyState()
+  delete old.goals
+  assert.deepEqual(m.parseBackup(JSON.stringify(old)).goals, [])
+  assert.throws(() => m.parseBackup(JSON.stringify({ ...old, goals: [{ id: 1 }] })))
+})
