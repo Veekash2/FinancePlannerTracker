@@ -29,6 +29,7 @@ export function mergeStates(base, ours, theirs) {
     income,
     expenses: mergeList(b.expenses, ours.expenses, theirs.expenses, 'id'),
     tax: mergeList(b.tax, ours.tax, theirs.tax, 'id').filter(t => !t.incomeId || income.some(i => i.id === t.incomeId)),
+    goals: mergeList(b.goals ?? [], ours.goals ?? [], theirs.goals ?? [], 'id'),
     tags: { income: tags('income'), expenses: tags('expenses') },
     budgets: mergeMap(b.budgets, ours.budgets, theirs.budgets, (x, o, t) => mergeMap(x ?? {}, o ?? {}, t ?? {})),
     notes: mergeMap(b.notes, ours.notes, theirs.notes),

@@ -2,7 +2,7 @@
 
 **[Open the live site](https://veekash2.github.io/FinancePlannerTracker/)**
 
-Track income, expenses, monthly budgets and estimated tax, grouped by month and quarter.
+Track income, expenses, monthly budgets, savings goals and estimated tax, grouped by month and quarter.
 
 ## Where the data is saved
 

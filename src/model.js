@@ -24,6 +24,7 @@ export const emptyState = () => ({
     expenses: tags(['Rent/Mortgage', 'Utilities', 'Groceries', 'Dining Out', 'Healthcare', 'Transportation', 'Insurance', 'Entertainment']),
   },
   budgets: {},   // { [month]: { [tag]: limit } }
+  goals: [],     // { id, name, target, saved }
   notes: {},     // { [month]: text }
 })
 
@@ -129,6 +130,22 @@ export const tagInUse = (state, kind, name) =>
 export const removeTag = (state, kind, name) =>
   ({ ...state, tags: { ...state.tags, [kind]: state.tags[kind].filter(t => t.name !== name) } })
 
+// ── Savings goals ────────────────────────────────────────────────────────
+export const addGoal = (state, id = newId()) =>
+  ({ ...state, goals: [...state.goals, { id, name: '', target: null, saved: null }] })
+
+// A negative amount takes money out
+export const addToGoal = (state, id, amount) =>
+  ({ ...state, goals: state.goals.map(g => (g.id === id ? { ...g, saved: Math.round(((g.saved ?? 0) + amount) * 100) / 100 } : g)) })
+
+export function goalProgress({ target, saved }) {
+  const have = saved ?? 0
+  return {
+    share: target ? Math.max(0, Math.min(1, have / target)) : 0,
+    left: target ? Math.round((target - have) * 100) / 100 : null,
+  }
+}
+
 export function setBudget(state, month, tag, limit) {
   const forMonth = { ...state.budgets[month] }
   if (limit === undefined) delete forMonth[tag]
@@ -146,11 +163,14 @@ export function parseBackup(text) {
     && (r.amount === null || Number.isFinite(r.amount))
     && Number.isInteger(r.month) && r.month >= 0 && r.month < 12
     && (!r.date || /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+  const isGoal = g => g && typeof g.id === 'string' && typeof g.name === 'string'
+    && [g.target, g.saved].every(n => n === null || Number.isFinite(n))
   const isTag = t => t && typeof t.name === 'string'
   const ok = data?.version === 1
     && ['income', 'expenses'].every(k => Array.isArray(data[k]) && data[k].every(isRow)
       && Array.isArray(data.tags?.[k]) && data.tags[k].every(isTag))
     && Array.isArray(data.tax) && data.tax.every(t => t && typeof t.id === 'string')
+    && (data.goals === undefined || (Array.isArray(data.goals) && data.goals.every(isGoal))) // older backups have no goals
   if (!ok) throw new Error('That file is not a Personal Finance Tracker backup.')
   return { ...base, ...data, budgets: data.budgets ?? {}, notes: data.notes ?? {} }
 }

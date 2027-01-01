@@ -9,6 +9,7 @@ import GithubDialog from './components/GithubDialog'
 import { useGithub } from './useGithub'
 import Scene from './components/Scene'
 import Months from './components/Months'
+import Goals from './components/Goals'
 import Ledger from './components/Ledger'
 import TaxTable from './components/TaxTable'
 import MonthPage from './components/MonthPage'
@@ -62,7 +63,8 @@ export default function App() {
 
   const deleteRow = (kind, id) => {
     const before = state
-    const name = before[kind].find(r => r.id === id)?.source || 'Entry'
+    const row = before[kind].find(r => r.id === id)
+    const name = row?.source || row?.name || (kind === 'goals' ? 'Goal' : 'Entry')
     apply(removeRow, kind, id)
     setToast({ text: `${name} deleted`, undo: () => apply(restoreRow, before, kind, id) })
   }
@@ -117,6 +119,7 @@ export default function App() {
             </dl>
           </header>
           <Months state={state} view={view} onView={setView} />
+          <Goals store={store} onDelete={deleteRow} />
           <div className="columns">
             <Ledger kind="income" title="Income" store={store} onDelete={deleteRow} />
             <Ledger kind="expenses" title="Expenses" store={store} onDelete={deleteRow} />

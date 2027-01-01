@@ -113,6 +113,20 @@ code { background: var(--hover); border-radius: 6px; padding: 2px 7px; font: inh
 .bar > span { display: block; height: 100%; border-radius: 99px; background: var(--q); transform-origin: left; }
 .bar > .over { background: var(--over); }
 
+.goals { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.goal { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 20px 20px; border-radius: 18px; background: color-mix(in oklab, var(--q) var(--ground), var(--surface)); }
+.goal-head { display: flex; align-items: center; gap: 4px; margin: 0 -8px 0 -10px; }
+.goal-name { font-size: 18px; font-weight: 650; }
+.goal .icon-btn { color: var(--text); }
+.goal-saved { font-size: 34px; font-weight: 650; line-height: 1.1; letter-spacing: -.01em; }
+.goal small { font-size: 13px; }
+.goal ::placeholder { color: color-mix(in oklab, var(--text) 78%, transparent); }
+.goal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.goal-fields label { display: grid; gap: 3px; font-size: 13px; }
+.goal-fields input, .goal-add input { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border-radius: 10px; background: color-mix(in oklab, var(--surface) 72%, transparent); font-size: 15px; }
+.goal-add { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 4px; margin-top: 4px; }
+.goal-add small { grid-column: 1 / -1; }
+
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
 .ledger-title { margin-bottom: 12px; }
 .ledger-title.income svg { color: #23a36b; } .ledger-title.expenses svg { color: #e5584f; }

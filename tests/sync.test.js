@@ -82,3 +82,10 @@ test('tax rows go when their income was deleted on another device', () => {
   const renamed = { ...base, tax: base.tax.map(t => ({ ...t, name: 'Mine' })) }
   assert.deepEqual(mergeStates(base, renamed, m.removeRow(base, 'income', 'a')).tax, [])
 })
+
+test('goals from two devices are both kept, even if the last save had none', () => {
+  const base = m.emptyState()
+  delete base.goals
+  const merged = mergeStates(base, m.addGoal(m.emptyState(), 'a'), m.addGoal(m.emptyState(), 'b'))
+  assert.deepEqual(merged.goals.map(g => g.id).sort(), ['a', 'b'])
+})
