@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Circle } from 'lucide-react'
 import { motion } from 'motion/react'
 import NumberFlow from '@number-flow/react'
 import { Liquid } from 'liquid-gooey'
 import { EASE } from '../motion'
-import { VIEWS, shortDate, quarterOf } from '../model'
+import { VIEWS, money, shortDate, quarterOf } from '../model'
 
 
 
@@ -19,6 +19,11 @@ export function Amount({ value }) {
 
 export function MonthDot({ month, size = 13 }) {
   return <Circle className={`dot dot-${quarterOf(month)}`} size={size} strokeWidth={6} aria-hidden />
+}
+
+// The big number on a page: shrinks to fit when the amount is long
+export function BigAmount({ value }) {
+  return <span className="big-amount" style={{ '--chars': money(value).length - 2 }}><Amount value={value} /></span>
 }
 
 // The built-in tags are stored as gray, as in Notion; here each gets a colour of its own
@@ -72,34 +77,46 @@ export function Popover({ anchor, onClose, width = 240, children }) {
   const ref = useRef(null)
   const [pos, setPos] = useState({ left: 0, top: 0, opacity: 0 }) // not visibility:hidden, which would block focus
 
-  useLayoutEffect(() => {
+  const place = useCallback(() => {
     const a = anchor.getBoundingClientRect()
     const height = ref.current.offsetHeight
+    // The visible area shrinks when a phone keyboard opens
+    const view = window.visualViewport
+    const start = view?.offsetTop ?? 0
+    const end = start + (view?.height ?? window.innerHeight)
     const below = a.bottom + 4
-    const top = below + height > window.innerHeight ? Math.max(8, a.top - height - 4) : below
+    const top = below + height > end ? Math.max(start + 8, Math.min(a.top - height - 4, end - height - 8)) : below
     setPos({ top, left: Math.max(8, Math.min(a.left, document.documentElement.clientWidth - width - 8)) })
-    const field = ref.current.querySelector('input, button')
-    field?.focus({ preventScroll: true })
   }, [anchor, width])
+
+  useLayoutEffect(() => {
+    place()
+    // On touch screens, leave the keyboard closed until the search box is tapped
+    const touch = window.matchMedia('(pointer: coarse)').matches
+    const field = ref.current.querySelector(touch ? 'button' : 'input, button')
+    ;(field ?? ref.current).focus({ preventScroll: true })
+  }, [place])
 
   useEffect(() => {
     const onDown = e => {
       if (!ref.current?.contains(e.target) && !anchor.contains(e.target)) onClose()
     }
     const onKey = e => { if (e.key === 'Escape') { onClose(); anchor.focus?.() } }
-    const onScroll = e => { if (!ref.current?.contains(e.target)) onClose() }
+    const onScroll = e => { if (!ref.current?.contains(e.target)) place() }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     window.addEventListener('scroll', onScroll, true)
+    window.visualViewport?.addEventListener('resize', place)
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
       window.removeEventListener('scroll', onScroll, true)
+      window.visualViewport?.removeEventListener('resize', place)
     }
-  }, [anchor, onClose])
+  }, [anchor, onClose, place])
 
   return createPortal(
-    <div ref={ref} className="popover" style={{ ...pos, width }}>
+    <div ref={ref} className="popover" tabIndex={-1} style={{ ...pos, width }}>
       <motion.div className="popover-body" initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: EASE }}>{children}</motion.div>
     </div>, document.body)
 }

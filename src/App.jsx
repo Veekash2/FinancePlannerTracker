@@ -4,7 +4,7 @@ import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react
 import { ALL, MONTHS, parseBackup, quarterOf, removeRow, restoreRow, today, viewTotals } from './model'
 import { EASE } from './motion'
 import { useStore } from './useStore'
-import { Amount, Popover } from './components/ui'
+import { Amount, BigAmount, Popover } from './components/ui'
 import GithubDialog from './components/GithubDialog'
 import { useGithub } from './useGithub'
 import Scene from './components/Scene'
@@ -113,7 +113,7 @@ export default function App() {
             <button className="icon-btn" aria-label="Backup menu" onClick={e => setMenu(menu ? null : e.currentTarget)}><MoreHorizontal size={18} /></button></div>
             <h1>Personal Finance Tracker</h1>
             <dl className="totals">
-              <div className="total-net"><dt>Net, {view === ALL ? 'all months' : view}</dt><dd><Amount value={totals.net} /></dd></div>
+              <div className="total-net"><dt>Net, {view === ALL ? 'all months' : view}</dt><dd><BigAmount value={totals.net} /></dd></div>
               <div><dt>Income</dt><dd><Amount value={totals.income} /></dd></div>
               <div><dt>Expenses</dt><dd><Amount value={totals.expenses} /></dd></div>
             </dl>

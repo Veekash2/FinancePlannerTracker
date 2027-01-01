@@ -5,7 +5,7 @@ import { EASE } from '../motion'
 import { MONTHS, addRow, money, monthTotals, newId, parseAmount, quarterOf, setBudget, spentOnTag, visibleRows } from '../model'
 import { LedgerTable } from './Ledger'
 import Scene from './Scene'
-import { Amount, Tag, TextCell } from './ui'
+import { Amount, BigAmount, Tag, TextCell } from './ui'
 
 const DEFAULT_VIEW = { search: '', tag: '', sort: { by: 'date', dir: 'asc' } }
 
@@ -30,7 +30,7 @@ export default function MonthPage({ month, store, onDelete, saveStatus }) {
         <div className="page-menu">{saveStatus}</div>
         <h1>{MONTHS[month]}</h1>
         <dl className="totals">
-          <div className="total-net"><dt>Net</dt><dd><Amount value={totals.net} /></dd></div>
+          <div className="total-net"><dt>Net</dt><dd><BigAmount value={totals.net} /></dd></div>
           <div><dt>Income</dt><dd><Amount value={totals.income} /></dd></div>
           <div><dt>Expenses</dt><dd><Amount value={totals.expenses} /></dd></div>
         </dl>
