@@ -1,4 +1,4 @@
-const CACHE = 'spendwise-v1'
+const CACHE = 'finance-tracker-v2'
 
 self.addEventListener('install', e => {
   self.skipWaiting()
